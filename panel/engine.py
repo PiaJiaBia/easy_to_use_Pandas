@@ -12,6 +12,7 @@ import io
 import json
 import linecache
 import math
+import secrets
 import re
 import time
 import warnings
@@ -383,6 +384,7 @@ class Engine:
 
     def __init__(self):
         self.name, self.name2 = "销售明细.csv", ""
+        self.source_id = self.secondary_id = None
         self.df = self._original = _demo()
         self.df2 = None
         self.sheets, self.sheet, self._book = [], None, None
@@ -398,24 +400,40 @@ class Engine:
         return bool(self._history)
 
     def load(self, filename: str, data: bytes, second: bool = False, sheet=0):
-        name = Path(filename).name
-        frame, sheets, current = _read_file(name, data, sheet)
+        self.import_source(filename, data, second=second, sheet=sheet)
+        return {}
+
+    def set_frame(self, frame, name, *, second=False, source_id=None, sheets=None, sheet=None, book=None):
+        """Install a complete table without converting its index or dtypes via a file."""
         if second:
+            self.secondary_id = source_id
             self.df2, self.name2 = frame, name
         else:
+            self.source_id = source_id
             self.df = self._original = frame
-            self.name, self.sheets, self.sheet = name, sheets, current
-            self._book = data if sheets else None
+            self.name, self.sheets, self.sheet = name, sheets or [], sheet
+            self._book = book
             self._history = []
         self._clear()
-        return {}
+
+    def import_source(self, filename, data, second=False, sheet=0):
+        """Read and keep workbook metadata even when importing into df2."""
+        filename = Path(filename).name
+        frame, sheets, current = _read_file(filename, data, sheet)
+        self.set_frame(frame, filename, second=second, sheets=sheets, sheet=current,
+                       book=data if sheets else None)
+        return frame, sheets, current
 
     def switch_sheet(self, sheet):
         if self._book is None:
             raise ValueError("当前数据没有工作表。")
-        return self.load(self.name, self._book, sheet=sheet)
+        frame, sheets, current = _read_file("workbook.xlsx", self._book, sheet)
+        self.set_frame(frame, self.name, source_id=self.source_id, sheets=sheets, sheet=current,
+                       book=self._book)
+        return {}
 
     def clear_second(self):
+        self.secondary_id = None
         self.df2, self.name2 = None, ""
         self._clear()
         return {}
@@ -427,6 +445,14 @@ class Engine:
         self.df = self._result
         self._clear()
         return {}
+
+    def result_frame(self, preview_id):
+        """Use the full last result only if it is still the one shown in the window."""
+        if not preview_id or self._meta.get("previewId") != preview_id:
+            raise ValueError("预览已变化，请重新运行后再保存。")
+        if not self._meta.get("canApply") or self._result is None:
+            raise ValueError("当前结果不是可保存的表格。")
+        return self._result
 
     def undo(self):
         if not self._history:
@@ -475,6 +501,7 @@ class Engine:
         columns = [{"name": name, "type": str(dtype), "numeric": _numeric(dtype)}
                    for name, dtype in zip(names, result.dtypes)]
         meta = {
+            "previewId": secrets.token_urlsafe(16),
             "columns": columns,
             "total": len(result),
             "indexName": " / ".join(str(n) for n in result.index.names if n is not None) or "索引",

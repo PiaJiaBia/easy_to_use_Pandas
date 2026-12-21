@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/static/vendor/codemirror.css" />
     <link rel="stylesheet" href="/static/vendor/show-hint.css" />
     <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/files.css" />
     <script defer src="/static/vendor/lucide.min.js"></script>
     <script defer src="/static/vendor/codemirror.js"></script>
     <script defer src="/static/vendor/python.js"></script>
@@ -17,6 +18,7 @@
     <script defer src="/static/vendor/placeholder.js"></script>
     <script defer src="/static/vendor/echarts.min.js"></script>
     <script defer src="/static/chart.js"></script>
+    <script defer src="/static/files.js"></script>
     <script defer src="/static/app.js"></script>
   </head>
   <body>
@@ -48,28 +50,58 @@
     </header>
     <div class="stage">
       <aside>
-        <div class="panel-heading">
-          <h2>操作面板</h2>
+        <nav class="panel-heading" aria-label="侧栏">
+          <button id="ops-toggle" aria-pressed="true" aria-controls="ops-pane">操作面板</button>
+          <button id="files-toggle" aria-pressed="false" aria-controls="files-pane">
+            <i data-lucide="folder-open"></i>文件管理器
+          </button>
           <div class="space"></div>
-          <button class="icon" title="收起侧栏" id="collapse">
+          <button class="icon" title="收起侧栏" aria-label="收起侧栏" id="collapse">
             <i data-lucide="panel-left-close"></i>
           </button>
-        </div>
-        <div class="search">
-          <i data-lucide="search"></i
-          ><input
-            type="search"
-            placeholder="搜索操作或函数名"
-            aria-label="搜索操作或函数名"
-            id="search"
-            autocomplete="off"
-          /><kbd>/</kbd>
-        </div>
-        <nav class="switcher">
-          <button class="active" id="common">常用操作</button><button id="all">全部 API</button>
         </nav>
-        <div class="families" hidden><select id="family" aria-label="按功能筛选 API"></select></div>
-        <div id="list"></div>
+        <div id="ops-pane">
+          <div class="search">
+            <i data-lucide="search"></i
+            ><input
+              type="search"
+              placeholder="搜索操作或函数名"
+              aria-label="搜索操作或函数名"
+              id="search"
+              autocomplete="off"
+            /><kbd>/</kbd>
+          </div>
+          <nav class="switcher">
+            <button class="active" id="common">常用操作</button><button id="all">全部 API</button>
+          </nav>
+          <div class="families" hidden><select id="family" aria-label="按功能筛选 API"></select></div>
+          <div id="list"></div>
+        </div>
+        <div id="files-pane" hidden>
+          <div class="file-tools">
+            <div class="search">
+              <i data-lucide="search"></i>
+              <input
+                type="search"
+                placeholder="搜索文件名"
+                aria-label="搜索文件名"
+                id="file-search"
+                autocomplete="off"
+              />
+            </div>
+            <button id="file-import" class="border" aria-label="导入文件" title="导入文件">
+              <i data-lucide="file-plus-2"></i>
+            </button>
+          </div>
+          <div id="file-list"></div>
+          <div class="file-foot">
+            <i data-lucide="hard-drive"></i><span id="file-count">本机文件</span>
+            <div class="space"></div>
+            <button id="file-refresh" class="icon" aria-label="刷新文件列表" title="刷新文件列表">
+              <i data-lucide="refresh-cw"></i>
+            </button>
+          </div>
+        </div>
         <footer>
           <span class="dot"></span><span id="engine">正在连接本地内核</span><span class="space"></span
           ><span id="count"></span>
@@ -88,6 +120,9 @@
           <button id="reset" class="plain" disabled><i data-lucide="rotate-ccw"></i>还原数据</button>
           <button id="apply" class="border" disabled title="用当前结果替换工作数据，继续下一项操作">
             <i data-lucide="check-check"></i>应用结果
+          </button>
+          <button id="save-result" class="border" disabled title="将完整预览另存到文件管理器 (Ctrl + S)">
+            <i data-lucide="save"></i>保存结果
           </button>
         </div>
         <section id="codecard">

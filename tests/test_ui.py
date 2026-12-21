@@ -2,6 +2,7 @@
 from pathlib import Path
 import csv
 import io
+import os
 import time
 import subprocess
 import sys
@@ -15,10 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(scope="module")
-def app():
+def app(tmp_path_factory):
     server = subprocess.Popen(
         [sys.executable, "-B", "panel/server.py", "--no-window"],
         cwd=ROOT, stdout=subprocess.PIPE,
+        env={**os.environ, "PANDALAB_DATA_DIR": str(tmp_path_factory.mktemp("files"))},
     )
     try:
         url = server.stdout.readline().decode().strip()

@@ -1,4 +1,4 @@
-"""PandaLab local launcher. One server, one in-memory workspace, one Python worker."""
+"""PandaLab local launcher. In-memory calculation with a persistent local file list."""
 from __future__ import annotations
 
 import copy
@@ -24,7 +24,8 @@ from werkzeug.serving import make_server
 ROOT = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 os.environ.setdefault("MPLBACKEND", "Agg")
-MUTATIONS = {"load", "switch_sheet", "undo", "reset", "apply", "demo", "clear_second"}
+MUTATIONS = {"load", "switch_sheet", "undo", "reset", "apply", "demo", "clear_second", "open_file"}
+FILE_ACTIONS = {"files", "save_file", "rename_file", "delete_file"}
 
 
 def failure(exc):
@@ -38,10 +39,12 @@ def failure(exc):
 def compute(pipe, snapshot):
     import pandas as pd
     from engine import Engine
+    from files import FileManager, data_directory
     from catalog import recipes
     from library import library
 
     engine = pickle.loads(snapshot) if snapshot else Engine()
+    files = FileManager(data_directory())
     while True:
         try:
             op, args = pipe.recv()
@@ -55,7 +58,12 @@ def compute(pipe, snapshot):
                     engine = Engine()
                 elif op != "init":
                     engine = copy.copy(engine)
-                    getattr(engine, op)(**args)
+                    if op == "load":
+                        files.import_source(engine, **args)
+                    elif op == "open_file":
+                        files.open(engine, **args)
+                    else:
+                        getattr(engine, op)(**args)
                 if op in MUTATIONS:
                     checkpoint = pickle.dumps(engine, protocol=5)
                 df = engine.df
@@ -63,7 +71,9 @@ def compute(pipe, snapshot):
                             sheet=engine.sheet, canUndo=engine.can_undo,
                             size=list(df.shape), size2=list(engine.df2.shape) if engine.df2 is not None else None,
                             fields=list(map(str, df.columns)), version=pd.__version__,
-                            recipes=recipes(df, engine.df2))
+                            recipes=recipes(df, engine.df2), **files.state(engine))
+            elif op in FILE_ACTIONS:
+                data = files.edit(engine, op, args)
             elif op == "library":
                 data = library(engine.df, engine.df2)
             elif op == "export":
@@ -165,7 +175,7 @@ def create_app(kernel, token):
             return {"ok": True}
         if op == "stop":
             return {"stopped": kernel.stop()}
-        if op not in MUTATIONS | {"init", "library", "page", "run", "export"}:
+        if op not in MUTATIONS | FILE_ACTIONS | {"init", "library", "page", "run", "export"}:
             return {"error": "未知操作"}, 404
         if op == "load":
             upload = request.files["file"]

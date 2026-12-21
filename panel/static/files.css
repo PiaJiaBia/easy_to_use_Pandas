@@ -1,0 +1,320 @@
+/* The operation and file views share one sidebar, with independent scroll positions. */
+.panel-heading {
+  padding: 0 14px 0 19px;
+  gap: 17px;
+  height: 55px;
+  flex: none;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #edf0f3;
+}
+.panel-heading button[aria-pressed] {
+  gap: 6px;
+  position: relative;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 550;
+}
+.panel-heading button[aria-pressed]:hover {
+  color: var(--green);
+  background: none;
+}
+.panel-heading button[aria-pressed='true'] {
+  color: var(--green);
+  font-weight: 650;
+}
+.panel-heading button[aria-pressed='true']::after {
+  position: absolute;
+  content: '';
+  height: 2.5px;
+  width: 100%;
+  bottom: -1px;
+  left: 0;
+  border-radius: 3px;
+  background: var(--green);
+}
+#ops-pane,
+#files-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.file-tools,
+.file-foot,
+.file-heading,
+.file-entry,
+.file-label,
+.save-caption,
+.file-detail,
+.file-dialog-actions {
+  display: flex;
+  align-items: center;
+}
+.file-tools {
+  gap: 8px;
+  margin: 0 16px 13px;
+}
+.file-tools .search {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+#file-import {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--green);
+}
+.file-foot {
+  padding: 6px 15px 6px 20px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sub);
+  border-top: 1px solid var(--line);
+}
+.file-foot svg {
+  width: 15px;
+  height: 15px;
+}
+#file-list {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0 11px 17px;
+}
+.file-heading {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 9px 8px;
+  gap: 8px;
+}
+.file-heading span {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.file-heading:not(:first-child) {
+  margin-top: 13px;
+  border-top: 1px solid #edf0f3;
+  padding-top: 15px;
+}
+.file-entry {
+  border-radius: 8px;
+  padding-right: 5px;
+  margin: 2px 0;
+  gap: 1px;
+}
+.file-entry:hover {
+  background: #f4f7f9;
+}
+.file-entry.current {
+  background: var(--mint);
+}
+.open-file {
+  height: 60px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0 6px 8px;
+  gap: 10px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.open-file:not(:disabled):hover {
+  background: transparent;
+  color: var(--green);
+}
+.file-copy {
+  min-width: 0;
+  flex: 1;
+}
+.file-label {
+  gap: 4px;
+}
+.file-label strong {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-label em {
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--dark);
+  background: #c9eddf;
+  padding: 0 4px;
+  font-style: normal;
+  flex: none;
+}
+.file-entry.current .file-label strong {
+  color: var(--dark);
+}
+.file-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.8px;
+  color: var(--sub);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-mark {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 34px;
+  border-radius: 7px;
+  color: #078665;
+  background: #e5f6f0;
+  flex: none;
+}
+.file-mark.raw {
+  color: #4a73ac;
+  background: #edf3fa;
+}
+.current .file-mark {
+  background: #fff;
+}
+.file-mark svg {
+  width: 18px;
+  height: 18px;
+}
+.file-more svg {
+  width: 16px;
+}
+.file-empty {
+  text-align: center;
+  padding: 18px 5px;
+  margin: 0 5px;
+  background: #f7f9fb;
+  border-radius: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.file-empty svg {
+  display: block;
+  margin: 0 auto 6px;
+  width: 25px;
+  height: 25px;
+  color: #8296ac;
+  stroke-width: 1.55;
+}
+.file-empty button {
+  font-size: 13px;
+  color: var(--green);
+  display: flex;
+  margin: 4px auto 0;
+}
+#save-result {
+  font-weight: 550;
+}
+.save-caption,
+.file-detail {
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.file-dialog-name {
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.save-caption small,
+.file-detail small {
+  display: block;
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 2px;
+}
+#save-name {
+  display: block;
+  margin: 7px 0;
+  width: 100%;
+  max-width: none;
+  height: 38px;
+  font-family: inherit;
+  font-size: 14px;
+}
+.file-dialog-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+#content .file-dialog-actions .danger {
+  margin-right: auto;
+  color: #b8443c;
+}
+#content .file-origin {
+  padding: 0;
+  height: auto;
+  color: var(--green);
+  white-space: normal;
+  text-align: left;
+}
+#file-error {
+  font-size: 13px;
+  margin-top: 8px;
+  color: #b0443b;
+}
+#save-name:focus {
+  border-color: var(--green);
+  outline: 0;
+  box-shadow: 0 0 0 3px #01997312;
+}
+#files-pane:not([hidden]) ~ footer #count {
+  display: none;
+}
+@media (max-width: 1170px) {
+  .panel-heading {
+    padding: 0 10px 0 16px;
+    gap: 11px;
+  }
+  .open-file {
+    gap: 7px;
+  }
+}
+@media (max-width: 990px) {
+  .panel-heading {
+    padding: 0 7px 0 14px;
+    gap: 8px;
+  }
+  .panel-heading button[aria-pressed] {
+    font-size: 13px;
+  }
+  #files-toggle svg {
+    display: none;
+  }
+  .headline .plain {
+    padding: 0 4px;
+  }
+  .headline #apply,
+  .headline #save-result {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .headline .tag {
+    max-width: 13%;
+  }
+  .file-mark {
+    width: 25px;
+    height: 29px;
+  }
+  #file-list {
+    padding: 0 7px 12px;
+  }
+}
+@media (max-width: 900px) {
+  .headline .tag,
+  .headline #apply svg,
+  .headline #save-result svg {
+    display: none;
+  }
+}

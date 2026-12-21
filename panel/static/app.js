@@ -174,6 +174,7 @@ let records = [],
   latestCode = '',
   waitingChoice = false;
 const chart = new Preview();
+const fileManager = setupFiles();
 const editor = CodeMirror.fromTextArea($('#code'), {
   mode: 'python',
   lineNumbers: true,
@@ -402,15 +403,13 @@ function generate(a) {
   paramHolders.clear();
   for (const [key, from, to] of spans) {
     if (!paramHolders.has(key)) paramHolders.set(key, []);
-    paramHolders
-      .get(key)
-      .push(
-        editor.markText(editor.posFromIndex(from), editor.posFromIndex(to), {
-          inclusiveLeft: true,
-          inclusiveRight: true,
-          clearWhenEmpty: false,
-        }),
-      );
+    paramHolders.get(key).push(
+      editor.markText(editor.posFromIndex(from), editor.posFromIndex(to), {
+        inclusiveLeft: true,
+        inclusiveRight: true,
+        clearWhenEmpty: false,
+      }),
+    );
   }
   editing = false;
   editor.scrollTo(0, 0);
@@ -523,13 +522,14 @@ function showMessage(icon, text) {
   notice.innerHTML = '<div class="center">' + ico(icon) + '<span>' + esc(text) + '</span></div>';
 }
 function updateButtons() {
+  $('#save-result').disabled = changing || busy || !valid || !lastResult?.canApply;
   $('#apply').disabled =
     changing || busy || !valid || !lastResult?.canApply || latestCode.trim() === 'result = df';
   $('#reset').disabled = $('#undo').disabled = changing || busy || !ds?.canUndo;
   $('#run').disabled = changing;
   $('#run').classList.toggle('stop', busy);
   $('#run').innerHTML = busy ? ico('square') + '停止' : runIcon;
-  $('#dataset').disabled = $('#import').disabled = changing || busy;
+  $('#dataset').disabled = $('#import').disabled = $('#file-import').disabled = changing || busy;
 }
 function clearError() {
   if (errorLine) editor.removeLineClass(errorLine, 'background', 'errorline');
@@ -786,16 +786,15 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) {
     e.preventDefault();
     document.body.classList.remove('collapsed');
-    $('#search').focus();
+    $(fileManager.visible() ? '#file-search' : '#search').focus();
   }
 });
 
-function initDataset(data, start = false, keep = false) {
+function initDataset(data, op = 'init', keep = false) {
+  const start = op === 'demo' || (op === 'init' && !data.sourceId && !data.canUndo);
   ds = data;
-  $('#filename').textContent = ds.name;
+  fileManager.datasetChanged(op);
   $('#shape').textContent = fmt(ds.size[0]) + ' 行 × ' + fmt(ds.size[1]) + ' 列';
-  $('#dataset').title =
-    '主表 df · ' + ds.name + ' ' + ds.size.join(' × ') + (ds.name2 ? '\n副表 df2 · ' + ds.name2 : '');
   $('#engine').textContent = 'pandas ' + ds.version;
   if (!keep) {
     $('#search').value = '';
@@ -824,14 +823,15 @@ async function change(op, args = {}, keep = false) {
   try {
     const data = await api(op, args);
     changing = false;
-    initDataset(data, op === 'demo', keep);
+    initDataset(data, op, keep);
     toast(
       {
         apply: '结果已应用到 df，可以继续处理',
         undo: '已撤销上一步',
         reset: '已还原导入时的数据',
         demo: '已载入示例数据',
-        load: '导入完成',
+        load: '导入完成，原始数据已保留在文件管理器中',
+        open_file: args.second ? '已设为副表 df2' : '已打开「' + ds.name + '」，可以继续处理',
         clear_second: '已移除副表',
         switch_sheet: '已切换工作表',
       }[op],
@@ -850,13 +850,14 @@ async function change(op, args = {}, keep = false) {
 $('#apply').onclick = () => change('apply');
 $('#undo').onclick = () => change('undo');
 $('#reset').onclick = () =>
-  confirmAction('还原数据', '还原至导入时的主表并清空撤销记录。原始文件不受影响。', '还原', () =>
+  confirmAction('还原数据', '还原至打开时的主表并清空撤销记录。已保存的文件不受影响。', '还原', () =>
     change('reset'),
   );
 $('#dataset').onclick = () => {
   const items = [
     '主表 df · ' + ds.name + ' （' + ds.size.join(' × ') + '）',
     ['查看当前数据', 'table-2', () => choose(source)],
+    ['文件管理器', 'folder-open', () => fileManager.show(true)],
     ['替换主表', 'folder-open', () => pickFile(false)],
   ];
   if (ds.sheets.length) {
@@ -885,8 +886,13 @@ $('#dataset').onclick = () => {
   menu('sources', items);
 };
 function replaceMain(callback) {
-  if (ds.canUndo || ds.name2)
-    confirmAction('切换主表', '工作数据与撤销记录将被替换，请先导出需要保留的结果。', '继续', callback);
+  if (ds.canUndo && !fileManager.hasSavedWork())
+    confirmAction(
+      '切换主表',
+      '切换会清空撤销记录。要保留当前工作表，请取消后先点击「保存结果」。',
+      '继续切换',
+      callback,
+    );
   else callback();
 }
 let second = false;
@@ -913,7 +919,7 @@ $('#import').onclick = () => {
       '点击选择文件，或拖放到这里<small>CSV、TSV、Excel、JSON、Parquet、Feather、ORC</small></button>' +
       '<div class="row"><label><input name="target" type="radio" value="main" checked> 主表 df</label>' +
       '<label><input name="target" type="radio" value="second"> 副表 df2（合并 / 关联）</label></div>' +
-      '<p class="note">文件在本机读取，单次导入上限 256 MB。Excel 默认读取首张工作表，可从顶部数据菜单切换主表的工作表。</p>',
+      '<p class="note">导入后会在本机文件管理器里保留原始数据，单次导入上限 256 MB。Excel 默认读取首张工作表，可从顶部数据菜单切换主表的工作表。</p>',
   );
   const asSecondary = () => $('input[name=target]:checked').value === 'second';
   $('#pick').onclick = () => pickFile(asSecondary());
@@ -1030,15 +1036,16 @@ $('#help').onclick = () =>
     '<h3>1　选择数据</h3><p>从示例开始，或点「导入数据」选择本地文件。主表叫 df，关联时可另加一张副表 df2。顶部文件名可打开数据菜单。</p>' +
       '<h3>2　选择操作，实时预览</h3><p>在左侧按分类浏览，按 / 搜索。点击操作后可用下拉框调参数，也可直接改 Python。df、df2、pd、np、plt 已预置，输出取最后的表达式、result 或修改后的 df。</p>' +
       '<h3>3　继续处理或保存</h3><p>每次预览使用当前工作数据的副本。点「应用结果」把预览变成下一步的 df，可撤销最近 20 步。原文件不会因应用结果而改变。图表最多预览 2,000 行，数据表分页查看，导出结果包含全部行。</p>' +
+      '<h3>4　管理本机文件</h3><p>导入的表格会自动保存在「文件管理器」。点「保存结果」或按 Ctrl + S 将预览另存一份。选「保存并打开」直接处理新表，也可随时从侧栏点选文件。文件右侧的更多菜单可改名、删除或设为副表。</p>' +
       '<h3>快捷操作</h3><p>Ctrl + Enter 运行，Ctrl + Space 补全，拖动面板间的横线调整高度。复制的代码粘贴后暂停自动运行。</p>' +
-      '<h3>本地执行</h3><p>编辑器具有本机 Python 权限，请只运行可信代码。带铅笔图标的 API 需要检查参数、文件路径或依赖后手动运行。关闭应用前请导出所需结果和代码。</p>',
+      '<h3>本地执行</h3><p>编辑器具有本机 Python 权限，请只运行可信代码。带铅笔图标的 API 需要检查参数、文件路径或依赖后手动运行。文件管理器保存在本机，未保存的处理步骤和代码不会跨会话保留。</p>',
   );
 async function boot() {
   try {
     if (!auth) throw new Error('请双击「启动 PandaLab.cmd」打开带凭据的本地窗口。');
     const data = await api('init');
     $('#boot').hidden = true;
-    initDataset(data, true);
+    initDataset(data);
     setInterval(
       () =>
         api('ping').catch(() => {
