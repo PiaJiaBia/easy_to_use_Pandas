@@ -1,6 +1,6 @@
 # PandaLab · easy_to_use_Pandas
 
-在中文操作面板里使用真实的 pandas。点击左侧操作，右侧会生成可以修改的 Python 代码。改动参数后，图表和数据表自动更新。
+在同一张数据表上使用 pandas、NumPy、SciPy 和 scikit-learn。左侧选择包和操作，右侧会生成可编辑的 Python 代码。开启「实时运行」后，改动参数即可更新图表和数据表。
 
 ![PandaLab 分组求和示例](docs/workspace.png)
 
@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/python panel/server.py
 ```
 
-前端资源随仓库分发，不需要 Node.js 或在线 CDN。测试环境为 Windows、Python 3.14 和 pandas 3.0.3。
+前端资源随仓库分发，不需要 Node.js 或在线 CDN。测试环境为 Windows 和 Python 3.14。更新旧版时，请在原 Python 环境中执行 `python -m pip install -r requirements.txt` 补齐机器学习依赖，然后重新启动应用。
 
 ## 第一次使用
 
@@ -33,6 +33,27 @@ python3 -m venv .venv
 3. 在「可视化」中选择柱状图、折线图、面积图、环形图、散点图、直方图或条形图。可换坐标轴、设置颜色、下载 PNG，或切到「数据表」查看逐行结果。Python 自行绘制的 Matplotlib 图像也会显示在这里。
 4. 每次预览从当前工作表的副本开始。点「应用结果」继续下一步，可以撤销最近 20 步，或还原到打开时的主表。运行记录保留当前窗口最近 60 次代码记录。
 5. 点「保存结果」或按 Ctrl + S 将完整结果保留在本机。要在其他软件中使用数据，再通过「导出结果」生成 CSV、TSV、Excel、JSON、Parquet 或当前代码。代码文件不包含数据，复用时请先定义 `df` 和所需的 `df2`。
+
+## 切换 API 包
+
+在左侧「操作面板」顶部打开「API 包」。选择包会更新「常用操作」「全部 API」和搜索范围，保留当前主表、副表、代码和预览。编辑器旁的标签显示当前代码模板来自哪个包。点击新操作才会替换模板。要让下一步使用预览中的结果，请先点「应用结果」。
+
+| API 包 | 适合的操作 | 常用操作 | 目录条目 | 可直接运行的目录示例 |
+| --- | --- | ---: | ---: | ---: |
+| pandas 3.0.3 | 清洗、筛选、分组、合并、透视 | 141 | 4,706 | 4,368 |
+| NumPy 2.5.1 | 数组运算、统计、线性代数、傅里叶变换 | 92 | 1,028 | 171 |
+| SciPy 1.18.0 | 相关分析、假设检验、插值、信号处理 | 63 | 2,765 | 123 |
+| scikit-learn 1.9.0 | 预处理、回归、分类、聚类、降维、评估 | 44 | 666 | 43 |
+
+上表使用内置销售明细，未添加副表。操作随列类型和数据量变化，目录随安装版本变化。「全部 API」收录所支持模块中的公开接口，可按子模块筛选，或搜索 `np.mean`、`sp.stats.zscore`、`sklearn.linear_model.LinearRegression` 等名称。多个常用操作可以共用一个 API。带铅笔图标的模板需检查签名和输入，补全代码中的 `...` 等参数后手动运行。未列出的接口可在「自定义代码」中导入。
+
+### 用销售明细试一次线性回归
+
+![通过 scikit-learn 预测销售额并比较真实值和预测值](docs/machine-learning.png)
+
+1. 在内置数据上选择「机器学习 · scikit-learn」→「回归模型」→「线性回归」。默认使用 20% 的数据测试，散点图显示 231 条记录的真实值和预测值。
+2. 点「特征列」选择输入，或调整目标列、测试比例、随机种子。目标列会自动排除。请另行排除由目标值推算的列以及预测时无法取得的信息。部分耗时操作在超过 50,000 行时需要手动运行。
+3. 「输出」显示 MAE、RMSE 和 R²。「数据表」显示真实值、预测值和残差。「保存结果」保存这张表，训练好的模型对象不会保存。打开预测表后可切回 pandas 继续分析。
 
 ## 文件管理器
 
@@ -45,7 +66,7 @@ python3 -m venv .venv
 
 保存的是完整数据表，保留索引、列名和数据类型，不受预览行数限制。保存的副本不会跟随外部文件更新。图表、撤销栈和代码编辑过程不随表格一起保存。
 
-## 操作面板覆盖范围
+## pandas 操作面板覆盖范围
 
 - **常用操作**按数据查看、筛选排序、数据清洗、列与索引、数值计算、统计分析、分组聚合、合并拼接、透视重塑、时间序列、文本处理和窗口计算分类。可用按钮与参数随数据变化，示例数据提供 141 项，加入副表后为 142 项。
 - **全部 API** 从本机 pandas 读取公开接口，按对象分组，可按功能筛选。按 `/` 搜索，例如 `DataFrame.pivot_table`、`Series.str.contains`、`pd.read_csv`。点操作标题旁的信息图标查看说明和签名。目录条目包括函数、类、方法、属性、别名、选项和继承成员。
@@ -60,6 +81,7 @@ python3 -m venv .venv
 | --- | --- |
 | `df` / `df2` | 主表 / 副表。未导入副表时 `df2` 为 `None` |
 | `pd` / `np` / `plt` | pandas / NumPy / matplotlib.pyplot |
+| `sp` / `scipy` / `sklearn` | SciPy 可用前两个名称，scikit-learn 使用 `sklearn`。需要的子模块可在代码中显式导入 |
 | `result` | 自定义输出。优先显示最后一行非空表达式的值，随后取 `result`，最后取修改后的 `df` |
 
 例如，基于内置数据在「自定义代码」里计算不同渠道的月度毛利，再切换到「可视化」选择坐标轴。
@@ -92,6 +114,8 @@ python -m playwright install chromium
 python -m pytest -q
 ```
 
-`tests/test_library.py` 对照 pandas 的公开名称、类型成员和访问器检查覆盖范围，运行所有自动模板。`test_catalog.py` 验证不同数据类型的常用按钮。`test_engine.py` 验证数据导入、运行、绘图、撤销和导出。`test_vault.py` 验证持久化和数据完整性。`test_ui.py` 和 `test_files_ui.py` 使用 Chromium 测试真实窗口交互、跨进程重开和本地请求校验，使用临时文件库。未安装 Playwright 时跳过浏览器测试。
+- `tests/test_library.py` 和 `test_packages.py` 检查目录、编译模板，并在内置数据上执行可自动运行的示例。`test_catalog.py` 和 `test_*_tools.py` 验证常用操作及参数。
+- `test_engine.py` 验证数据导入、运行、绘图、撤销和导出。`test_vault.py` 验证持久化和数据完整性。
+- `test_ui.py`、`test_files_ui.py` 和 `test_packages_ui.py` 使用 Chromium 和临时文件库，验证真实窗口交互、跨进程重开、本地请求校验、切换包、训练模型及保存预测表。未安装 Playwright 时跳过浏览器测试。
 
 前端依赖包括 CodeMirror 5.65.21、Apache ECharts 6.1.0 和 Lucide 0.539.0。随附的许可与声明位于 [panel/static/vendor](panel/static/vendor)。

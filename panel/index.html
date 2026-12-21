@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/static/vendor/show-hint.css" />
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/files.css" />
+    <link rel="stylesheet" href="/static/packages.css" />
     <script defer src="/static/vendor/lucide.min.js"></script>
     <script defer src="/static/vendor/codemirror.js"></script>
     <script defer src="/static/vendor/python.js"></script>
@@ -61,6 +62,15 @@
           </button>
         </nav>
         <div id="ops-pane">
+          <div class="package-bar">
+            <label for="package-select"><i data-lucide="boxes"></i>API 包</label>
+            <select id="package-select" aria-label="选择 API 包">
+              <option value="pandas">pandas</option>
+              <option value="numpy">NumPy</option>
+              <option value="scipy">SciPy</option>
+              <option value="sklearn">机器学习 · scikit-learn</option>
+            </select>
+          </div>
           <div class="search">
             <i data-lucide="search"></i
             ><input
@@ -129,6 +139,7 @@
           <div class="cardhead">
             <i class="accent" data-lucide="code-xml"></i>
             <h2>Python 代码</h2>
+            <span id="active-package" title="当前操作所属的包"></span>
             <button id="copy" class="icon" title="复制代码" aria-label="复制代码">
               <i data-lucide="copy"></i>
             </button>

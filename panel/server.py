@@ -42,6 +42,7 @@ def compute(pipe, snapshot):
     from files import FileManager, data_directory
     from catalog import recipes
     from library import library
+    from packages import package_info, package_catalog
 
     engine = pickle.loads(snapshot) if snapshot else Engine()
     files = FileManager(data_directory())
@@ -71,11 +72,13 @@ def compute(pipe, snapshot):
                             sheet=engine.sheet, canUndo=engine.can_undo,
                             size=list(df.shape), size2=list(engine.df2.shape) if engine.df2 is not None else None,
                             fields=list(map(str, df.columns)), version=pd.__version__,
-                            recipes=recipes(df, engine.df2), **files.state(engine))
+                            recipes=recipes(df, engine.df2), packages=package_info(), **files.state(engine))
             elif op in FILE_ACTIONS:
                 data = files.edit(engine, op, args)
             elif op == "library":
                 data = library(engine.df, engine.df2)
+            elif op == "package":
+                data = package_catalog(args["package"], engine.df, engine.df2)
             elif op == "export":
                 data = engine.export(args["format"])
             elif op in ("page", "run"):
@@ -175,7 +178,7 @@ def create_app(kernel, token):
             return {"ok": True}
         if op == "stop":
             return {"stopped": kernel.stop()}
-        if op not in MUTATIONS | FILE_ACTIONS | {"init", "library", "page", "run", "export"}:
+        if op not in MUTATIONS | FILE_ACTIONS | {"init", "library", "package", "page", "run", "export"}:
             return {"error": "未知操作"}, 404
         if op == "load":
             upload = request.files["file"]

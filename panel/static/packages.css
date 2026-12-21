@@ -1,0 +1,142 @@
+.package-bar {
+  margin: 0 18px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.package-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  color: var(--text);
+}
+.package-bar label svg {
+  color: var(--sub);
+}
+#package-select {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  font-weight: 600;
+  padding-left: 11px;
+  color: var(--ink);
+}
+#list .api {
+  padding-left: 17px;
+}
+#list .api span {
+  min-width: 0;
+}
+#list .item code {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+#active-package {
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 1px 7px;
+  color: #05725b;
+  background: #e4f6ef;
+}
+#active-package[data-package='sklearn'] {
+  background: #fff0df;
+  color: #95550e;
+}
+#active-package[data-package='numpy'] {
+  background: #e7f0fd;
+  color: #275fa6;
+}
+#active-package[data-package='scipy'] {
+  background: #f0ebfd;
+  color: #6445af;
+}
+#params .feature-select {
+  height: 31px;
+  font-size: 13px;
+  gap: 8px;
+  max-width: 165px;
+}
+.feature-select span {
+  max-width: 118px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feature-select svg {
+  width: 14px;
+  height: 14px;
+  color: var(--sub);
+}
+#feature-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+#feature-list label {
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+#feature-list label:hover {
+  background: var(--bg);
+}
+#feature-list input {
+  accent-color: var(--green);
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+}
+#feature-list label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+#field-count {
+  color: var(--sub);
+  font-size: 13px;
+}
+@media (max-width: 1170px) {
+  .package-bar {
+    gap: 5px;
+  }
+  .package-bar label svg {
+    display: none;
+  }
+  #package-select {
+    padding-left: 7px;
+  }
+}
+@media (max-width: 990px) {
+  .package-bar {
+    margin: 0 12px 10px;
+  }
+  #package-select {
+    font-size: 12px;
+  }
+  #active-package {
+    display: none;
+  }
+}
+@media (max-height: 810px) {
+  .package-bar {
+    margin-bottom: 9px;
+  }
+  .panel-heading {
+    margin-bottom: 11px;
+  }
+}

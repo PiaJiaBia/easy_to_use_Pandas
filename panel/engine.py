@@ -8,6 +8,7 @@ import ast
 import base64
 import csv
 import datetime as dt
+import importlib
 import io
 import json
 import linecache
@@ -129,6 +130,13 @@ def _execute(code, env):
     filename = "<panel>"
     linecache.cache[filename] = (len(code), None, code.splitlines(keepends=True), filename)
     tree = ast.parse(code, filename)
+    # Alias resolution is independent of the browsed menu. Import the heavier
+    # libraries only for snippets that actually reference them.
+    names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    for alias, module in (("sp", "scipy"), ("scipy", "scipy"), ("sklearn", "sklearn"),
+                          ("numpy", "numpy"), ("pandas", "pandas")):
+        if alias in names:
+            env[alias] = importlib.import_module(module)
     # A bare expression works like the last cell of a notebook. If it is a
     # print() or an in-place operation, fall back to result or the edited df.
     if tree.body and isinstance(tree.body[-1], ast.Expr):

@@ -122,6 +122,31 @@ function save(data, name) {
 }
 
 const icons = {
+  描述统计: 'sigma',
+  数值变换: 'calculator',
+  数组操作: 'grid-3x3',
+  条件与排序: 'list-filter',
+  线性代数: 'grid-2x2',
+  两列运算: 'columns-2',
+  序列与频谱: 'audio-lines',
+  随机抽样: 'shuffle',
+  文本运算: 'case-sensitive',
+  假设检验: 'list-checks',
+  概率分布: 'chart-spline',
+  信号处理: 'activity',
+  插值与拟合: 'chart-line',
+  优化求解: 'target',
+  数值积分: 'sigma',
+  距离计算: 'ruler',
+  数据预处理: 'sliders-horizontal',
+  特征工程: 'layers',
+  训练与验证: 'split',
+  回归模型: 'chart-line',
+  分类模型: 'network',
+  聚类分析: 'chart-scatter',
+  降维分析: 'shrink',
+  异常检测: 'scan-search',
+  模型评估: 'clipboard-check',
   数据查看: 'table-2',
   筛选排序: 'list-filter',
   数据清洗: 'brush-cleaning',
@@ -153,6 +178,9 @@ const source = {
   desc: '当前工作数据 df。点击左侧操作，预览处理后的结果。',
 };
 let ds,
+  packageKey = 'pandas',
+  catalogRecipes = [],
+  catalogs = new Map(),
   library = [],
   active,
   groupOpen = '分组聚合',
@@ -197,10 +225,23 @@ function autocomplete() {
     before = editor.getLine(pos.line).slice(0, pos.ch);
   const word = before.match(/[\w\u0080-\uffff]*$/)[0],
     base = before.slice(0, before.length - word.length);
-  const context = base.endsWith('pd.') ? 'pd' : base.endsWith('.') ? 'DataFrame' : '';
+  const context = base
+    .match(/([\w.]+)\.$/)?.[1]
+    ?.replace(/^np\b/, 'numpy')
+    .replace(/^sp\b/, 'scipy')
+    .replace(/^pandas\b/, 'pd')
+    .replace(/^df2?$/, 'DataFrame');
   const items = context
-    ? library.filter((a) => a.group === context).map((a) => a.name)
-    : ['df', 'df2', 'pd', 'np', 'result', 'plt', ...ds.fields];
+    ? Array.from(
+        new Set(
+          [...catalogs.values()].flatMap((c) =>
+            c.library
+              .filter((a) => a.api.startsWith(context + '.'))
+              .map((a) => a.api.slice(context.length + 1).split('.')[0]),
+          ),
+        ),
+      )
+    : ['df', 'df2', 'pd', 'np', 'sp', 'scipy', 'sklearn', 'result', 'plt', ...ds.fields];
   const list = items.filter((x) => x.startsWith(word) && x !== word).slice(0, 400);
   if (list.length)
     editor.showHint({
@@ -208,32 +249,60 @@ function autocomplete() {
       hint: () => ({ list, from: { ...pos, ch: pos.ch - word.length }, to: pos }),
     });
 }
-function refreshLibrary() {
-  const saved = ds;
-  library = [];
-  loadingLib = true;
+// A package switch is a browsing action. Only choose() replaces the editor
+// and runs Python. Rebuild schema-bound templates whenever df or df2 changes.
+let catalogRequest = 0;
+async function refreshLibrary() {
+  const request = ++catalogRequest,
+    key = packageKey,
+    cache = catalogs;
+  const info = ds.packages[key];
+  $('#engine').textContent = info.label + ' ' + (info.version || '未安装');
+  $('#ops-pane').dataset.package = key;
   libraryError = '';
-  api('library')
-    .then((items) => {
-      if (saved !== ds) return;
-      library = items;
-    })
-    .catch((e) => {
-      if (saved === ds) libraryError = e.message;
-    })
-    .finally(() => {
-      if (saved !== ds) return;
+  loadingLib = true;
+  library = [];
+  catalogRecipes = key === 'pandas' ? ds.recipes : [];
+  if (!cache.has(key)) {
+    configureFamilies();
+    renderList(true);
+  }
+  try {
+    if (!cache.has(key)) {
+      const data =
+        key === 'pandas'
+          ? { recipes: ds.recipes, library: await api('library') }
+          : await api('package', { package: key });
+      cache.set(key, data);
+    }
+    if (request !== catalogRequest) return;
+    ({ recipes: catalogRecipes, library } = cache.get(key));
+    if (!catalogRecipes.some((a) => a.group === groupOpen)) groupOpen = catalogRecipes[0]?.group || '';
+  } catch (e) {
+    if (request === catalogRequest) libraryError = e.message;
+  } finally {
+    if (request === catalogRequest) {
       loadingLib = false;
-      if (all || $('#search').value) renderList();
-      else updateCount();
-    });
+      configureFamilies();
+      renderList();
+    }
+  }
 }
+$('#package-select').onchange = (e) => {
+  packageKey = e.target.value;
+  $('#search').value = '';
+  $('#family').value = '';
+  libraryGroup = '';
+  groupOpen = packageKey === 'pandas' ? '数据查看' : '';
+  $('#list').scrollTop = 0;
+  refreshLibrary();
+};
 function updateCount() {
   $('#count').textContent = all
     ? library.length
       ? fmt(library.length) + ' 项'
       : ''
-    : ds.recipes.length + ' 项操作';
+    : catalogRecipes.length + ' 项操作';
 }
 const families = {
   数据读写:
@@ -256,41 +325,56 @@ const families = {
     /(?:Dtype|\.types\.|Array|Categorical|\.cat\.|\.list\.|\.struct\.|\.sparse\.|\.arrays\.|\.astype$)/,
   设置与扩展: /^pd\.(?:options|api|testing|errors|util)|_option$/,
 };
-setOptions(
-  $('#family'),
-  [
-    ['', '全部功能分类'],
-    ...Object.keys(families).map((k) => [k, k]),
-    ['auto', '仅一键运行'],
-    ['manual', '仅手动运行'],
-  ],
-  '',
-);
+function configureFamilies() {
+  const pandas = packageKey === 'pandas';
+  const values = pandas ? Object.keys(families) : [...new Set(library.map((a) => a.group))];
+  setOptions(
+    $('#family'),
+    [
+      ['', pandas ? '全部功能分类' : '全部子模块'],
+      ['auto', '仅一键运行'],
+      ['manual', '仅手动运行'],
+      ...values.map((k) => [k, k]),
+    ],
+    $('#family').value,
+  );
+}
+function normalizedQuery() {
+  return $('#search')
+    .value.trim()
+    .toLowerCase()
+    .replace(/^pandas\./, 'pd.')
+    .replace(/^df\./, 'dataframe.')
+    .replace(/^np\./, 'numpy.')
+    .replace(/^sp\./, 'scipy.')
+    .replace(/^scikit-learn\./, 'sklearn.')
+    .replace(/\(\)$/, '');
+}
 $('#family').onchange = () => {
   libraryGroup = '';
   renderList(true);
 };
 function renderList(scroll = false) {
   const list = $('#list'),
-    q = $('#search')
-      .value.trim()
-      .toLowerCase()
-      .replace(/^pandas\./, 'pd.')
-      .replace(/^df\./, 'dataframe.')
-      .replace(/\(\)$/, ''),
+    q = normalizedQuery(),
     isApi = all;
   $('.families').hidden = !all;
   const category = all ? $('#family').value : '';
   $('#common').classList.toggle('active', !all);
   $('#all').classList.toggle('active', all);
   updateCount();
-  const arr = all ? library : ds.recipes;
+  const arr = all ? library : catalogRecipes;
   const groups = new Map();
   let matches = 0;
   for (const a of arr) {
     if ((category === 'manual' && !a.manual) || (category === 'auto' && a.manual)) continue;
-    if (families[category] && !families[category].test(a.api)) continue;
-    if (q && !(a.name + ' ' + a.api + ' ' + a.group).toLowerCase().includes(q)) continue;
+    if (
+      category &&
+      !['auto', 'manual'].includes(category) &&
+      (packageKey === 'pandas' ? !families[category]?.test(a.api) : a.group !== category)
+    )
+      continue;
+    if (q && ![a.name, a.api, a.group, a.label].some((v) => v?.toLowerCase().includes(q))) continue;
     if (!groups.has(a.group)) groups.set(a.group, []);
     groups.get(a.group).push(a);
     matches++;
@@ -300,14 +384,19 @@ function renderList(scroll = false) {
     const btn = document.createElement('button');
     btn.className = 'item' + (isApi ? ' api' : '') + (a.id === active?.id ? ' selected' : '');
     btn.dataset.id = a.id;
+    btn.dataset.api = a.api;
     btn.innerHTML =
       (a === custom ? ico('square-pen') : '') +
       '<span>' +
       esc(a.name) +
       '</span>' +
-      (isApi ? (a.manual ? ico('pencil-line') : '') : '<code>' + esc(a.api) + '</code>');
+      (isApi
+        ? a.manual
+          ? ico('pencil-line')
+          : ''
+        : '<code>' + esc(packageKey === 'pandas' ? a.api : a.api.split('.').at(-1)) + '</code>');
     btn.title = a.api + (a.signature || '') + '\n' + a.desc + (a.manual ? '\n确认参数后手动运行' : '');
-    btn.onclick = () => choose(a);
+    btn.onclick = () => choose({ ...a, package: packageKey });
     host.append(btn);
   };
   if (!all && (!q || '自定义代码 python'.includes(q))) action(custom, frag);
@@ -349,11 +438,13 @@ function renderList(scroll = false) {
       frag.append(wrap);
     }
   }
-  if (!matches && !frag.childElementCount) {
+  if (!matches && (!frag.childElementCount || !arr.length)) {
     const tip = document.createElement('p');
     tip.className = 'menuhint';
-    tip.textContent =
-      all && loadingLib ? '正在读取 API…' : all && libraryError ? libraryError : '没有匹配的操作';
+    tip.textContent = loadingLib
+      ? '正在读取 ' + ds.packages[packageKey].label + '…'
+      : libraryError ||
+        (!all && !arr.length ? '当前数据没有适用的常用操作，可切换到全部 API。' : '没有匹配的操作');
     frag.append(tip);
   }
   if (q && !all) {
@@ -376,10 +467,11 @@ $('#all').onclick = () => selectCatalog(true);
 $('#search').oninput = () => renderList(true);
 $('#search').onkeydown = (e) => {
   if (e.key === 'Enter') {
-    const q = e.target.value.trim().toLowerCase(),
-      arr = all ? library : ds.recipes;
+    const q = normalizedQuery(),
+      arr = all ? library : catalogRecipes;
     const a = arr.find((x) => [x.name, x.api].some((name) => name.toLowerCase() === q));
-    if (a) choose(a);
+    const exact = a && $$('#list .item').find((b) => b.dataset.id === a.id);
+    if (exact) exact.click();
     else if (!all && !$('#list .item:not([data-id=custom])')) selectCatalog(true);
     else $('#list .item:not([data-id=custom])')?.click();
   }
@@ -415,6 +507,84 @@ function generate(a) {
   editor.scrollTo(0, 0);
   drawParams();
 }
+// Read only literals present in the template's column menu. Free-form Python
+// edits stay in the editor; we never evaluate them in the browser.
+function selectedFields(input, p) {
+  let rest = input.value.trim();
+  if (!rest.startsWith('[') || !rest.endsWith(']')) return null;
+  rest = rest.slice(1, -1).trim();
+  const picked = [];
+  while (rest) {
+    const match = p.options.find(
+      (opt) =>
+        rest.startsWith(opt.value) &&
+        (rest.length === opt.value.length || rest.slice(opt.value.length).trimStart().startsWith(',')),
+    );
+    if (!match) return null;
+    picked.push(match.value);
+    rest = rest.slice(match.value.length).trim().replace(/^,/, '').trim();
+  }
+  return picked;
+}
+function updateFields(input, p) {
+  const target = $('#params [data-key=target]')?.value;
+  const fields = selectedFields(input, p)?.filter((value) => value !== target);
+  const names = fields?.map((value) => p.options.find((opt) => opt.value === value).label);
+  const text = !names
+    ? '已自定义'
+    : names.length > 1
+      ? '已选 ' + names.length + ' 列'
+      : names[0] || '选择特征';
+  input.title = names?.join('、') || text;
+  input.innerHTML = '<span>' + esc(text) + '</span>' + ico('chevron-down');
+}
+function fieldDialog(input, p) {
+  const target = $('#params [data-key=target]')?.value;
+  const selected = new Set(selectedFields(input, p) || []);
+  modal(
+    '选择' + p.label,
+    (target ? '<p class="note">目标列不参与特征计算。</p>' : '') +
+      '<div class="row"><button id="select-all" class="plain">全选</button><button id="clear-all" class="plain">清空</button></div>' +
+      '<div id="feature-list">' +
+      p.options
+        .map(
+          (opt, i) =>
+            '<label><input type="checkbox" data-i="' +
+            i +
+            '" ' +
+            (opt.value === target ? 'disabled' : selected.has(opt.value) ? 'checked' : '') +
+            '>' +
+            esc(opt.label) +
+            (opt.value === target ? '（目标）' : '') +
+            '</label>',
+        )
+        .join('') +
+      '</div><div class="row"><span id="field-count"></span><div class="space"></div><button id="pick-features" class="primary">确定</button></div>',
+  );
+  const inputs = $$('#feature-list input:enabled');
+  const chosen = () =>
+    inputs.filter((box) => box.checked).map((box) => p.options[Number(box.dataset.i)].value);
+  const refresh = () => {
+    const n = chosen().length;
+    $('#field-count').textContent = '已选 ' + n + ' 列';
+    $('#pick-features').disabled = !n;
+  };
+  $('#feature-list').onchange = refresh;
+  $('#select-all').onclick = () => {
+    inputs.forEach((b) => (b.checked = true));
+    refresh();
+  };
+  $('#clear-all').onclick = () => {
+    inputs.forEach((b) => (b.checked = false));
+    refresh();
+  };
+  $('#pick-features').onclick = () => {
+    input.value = '[' + chosen().join(', ') + ']';
+    closeDialog();
+    input.dispatchEvent(new Event('input'));
+  };
+  refresh();
+}
 function drawParams() {
   const box = $('#params');
   box.replaceChildren();
@@ -427,8 +597,13 @@ function drawParams() {
   active.params.forEach((p) => {
     const label = document.createElement('label');
     label.append(document.createTextNode(p.label));
-    const input = document.createElement(p.options ? 'select' : 'input');
-    if (p.options) {
+    const input = document.createElement(p.multiple ? 'button' : p.options ? 'select' : 'input');
+    if (p.multiple) {
+      input.className = 'feature-select border';
+      input.value = p.value;
+      input.onclick = () => fieldDialog(input, p);
+      updateFields(input, p);
+    } else if (p.options) {
       setOptions(
         input,
         p.options.map((x) => [x.value, x.label]),
@@ -446,6 +621,8 @@ function drawParams() {
       const marks = paramHolders.get(p.key) || [];
       if (marks.some((m) => !m.find()) || !marks.length)
         return toast('代码结构已改变，请在编辑器中修改参数。');
+      const span = marks[0].find();
+      const previous = editor.getRange(span.from, span.to);
       editing = true;
       editor.operation(() => {
         for (const m of marks.slice().reverse()) {
@@ -454,10 +631,27 @@ function drawParams() {
         }
       });
       editing = false;
+      if (p.key === 'target') {
+        const features = active.params.find((x) => x.key === 'features' && x.multiple);
+        const button = $('#params [data-key=features]');
+        const chosen = features && button && selectedFields(button, features);
+        if (
+          chosen?.length === 1 &&
+          chosen[0] === input.value &&
+          previous !== input.value &&
+          features.options.some((o) => o.value === previous)
+        ) {
+          button.value = '[' + previous + ']';
+          button.dispatchEvent(new Event('input'));
+          toast('原特征已设为目标，已将原目标换作特征。');
+        }
+      }
+      for (const multi of active.params.filter((x) => x.multiple))
+        updateFields($('#params [data-key="' + multi.key + '"]'), multi);
       modified();
     };
     input.onkeydown = (e) => {
-      if (e.key === 'Enter') execute();
+      if (!p.multiple && e.key === 'Enter') execute();
     };
     label.append(input);
     box.append(label);
@@ -471,7 +665,7 @@ function syncParams() {
         .filter(Boolean)
         .map((p) => editor.getRange(p.from, p.to));
     const same = vals.length && vals.every((v) => v === vals[0]) && vals.length === marks.length;
-    const unusual = !same || vals[0].length > 200 || vals[0].includes('\n');
+    const unusual = !same || (el.tagName !== 'BUTTON' && vals[0].length > 200) || vals[0].includes('\n');
     el.disabled = !!unusual;
     if (el.tagName === 'SELECT') {
       el.querySelector('option[data-custom]')?.remove();
@@ -482,6 +676,11 @@ function syncParams() {
       }
     }
     el.value = unusual ? '' : vals[0];
+    if (el.tagName === 'BUTTON')
+      updateFields(
+        el,
+        active.params.find((p) => p.key === el.dataset.key),
+      );
   }
 }
 const runIcon = ico('play') + '运行<kbd>Ctrl ↵</kbd>';
@@ -493,7 +692,9 @@ function choose(a, auto = true) {
   pending = false;
   valid = false;
   waitingChoice = true;
-  active = a;
+  active = { ...a, package: a.package || (a.id === 'custom' ? packageKey : 'pandas') };
+  $('#active-package').textContent = ds.packages[active.package].label;
+  $('#active-package').dataset.package = active.package;
   if (window.innerWidth <= 800) document.body.classList.add('collapsed');
   $('#operation').textContent = a.name;
   $('#operation').title = a.name;
@@ -633,6 +834,7 @@ async function execute() {
         code,
         name: active.name,
         api: active.api,
+        package: active.package,
         when: new Date().toLocaleTimeString('zh-CN'),
         file: ds.name,
         shape: fmt(r.total) + ' × ' + r.columns.length,
@@ -793,9 +995,9 @@ document.addEventListener('keydown', (e) => {
 function initDataset(data, op = 'init', keep = false) {
   const start = op === 'demo' || (op === 'init' && !data.sourceId && !data.canUndo);
   ds = data;
+  catalogs = new Map();
   fileManager.datasetChanged(op);
   $('#shape').textContent = fmt(ds.size[0]) + ' 行 × ' + fmt(ds.size[1]) + ' 列';
-  $('#engine').textContent = 'pandas ' + ds.version;
   if (!keep) {
     $('#search').value = '';
     $('#family').value = '';
@@ -808,7 +1010,6 @@ function initDataset(data, op = 'init', keep = false) {
     : keep
       ? ds.recipes.find((a) => a.id === old?.id) || source
       : source;
-  renderList(true);
   choose(active);
   refreshLibrary();
 }
@@ -957,7 +1158,10 @@ $('#export').onclick = () => {
         save(
           new Blob(
             [
-              'import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# 请先将数据读入 df，需要副表时请定义 df2。\n' +
+              'import pandas as pd\nimport pandas\nimport numpy as np\nimport numpy\nimport matplotlib.pyplot as plt\n' +
+                (/\b(sp|scipy)\./.test(editor.getValue()) ? 'import scipy\nimport scipy as sp\n' : '') +
+                (/\bsklearn\./.test(editor.getValue()) ? 'import sklearn\n' : '') +
+                '\n# 请先将数据读入 df，需要副表时请定义 df2。\n' +
                 editor.getValue() +
                 '\n',
             ],
@@ -987,7 +1191,9 @@ $('#history').onclick = () => {
               (r, i) =>
                 '<div class="history"><div class="row"><b>' +
                 esc(r.name) +
-                '</b><span>' +
+                '</b><small>' +
+                esc(ds.packages[r.package]?.label) +
+                '</small><span>' +
                 esc(r.when) +
                 '</span><div class="space"></div><button class="border load" data-index="' +
                 i +
@@ -1008,7 +1214,15 @@ $('#history').onclick = () => {
       (el.onclick = () => {
         const r = records[el.dataset.index];
         choose(
-          { ...custom, code: r.code, chart: r.chart, manual: true, name: r.name, api: r.api },
+          {
+            ...custom,
+            code: r.code,
+            chart: r.chart,
+            manual: true,
+            name: r.name,
+            api: r.api,
+            package: r.package,
+          },
           false,
         );
         closeDialog();
@@ -1016,7 +1230,9 @@ $('#history').onclick = () => {
   );
 };
 $('#detail').onclick = () => {
-  const fn = library.find((a) => a.api === active.api || a.api === 'DataFrame.' + active.api);
+  const fn = catalogs
+    .get(active.package)
+    ?.library.find((a) => a.api === active.api || a.api === 'DataFrame.' + active.api);
   modal(
     active.name,
     '<p>' +
@@ -1034,7 +1250,8 @@ $('#help').onclick = () =>
   modal(
     '使用 PandaLab',
     '<h3>1　选择数据</h3><p>从示例开始，或点「导入数据」选择本地文件。主表叫 df，关联时可另加一张副表 df2。顶部文件名可打开数据菜单。</p>' +
-      '<h3>2　选择操作，实时预览</h3><p>在左侧按分类浏览，按 / 搜索。点击操作后可用下拉框调参数，也可直接改 Python。df、df2、pd、np、plt 已预置，输出取最后的表达式、result 或修改后的 df。</p>' +
+      '<h3>2　选择 API 包，实时预览</h3><p>从左侧选择 pandas、NumPy、SciPy 或机器学习（scikit-learn），按 / 搜索。切换包只改变按钮和目录，点击操作后才替换代码。可用参数栏或直接改 Python。已预置 df、df2、pd、np、sp（SciPy）、sklearn 和 plt，输出取最后的表达式、result 或修改后的 df。</p>' +
+      '<p>训练模型时，选择目标列、特征列和测试比例。回归和分类的验证指标见「输出」。大数据训练前可先关掉实时运行，改完参数后手动运行。</p>' +
       '<h3>3　继续处理或保存</h3><p>每次预览使用当前工作数据的副本。点「应用结果」把预览变成下一步的 df，可撤销最近 20 步。原文件不会因应用结果而改变。图表最多预览 2,000 行，数据表分页查看，导出结果包含全部行。</p>' +
       '<h3>4　管理本机文件</h3><p>导入的表格会自动保存在「文件管理器」。点「保存结果」或按 Ctrl + S 将预览另存一份。选「保存并打开」直接处理新表，也可随时从侧栏点选文件。文件右侧的更多菜单可改名、删除或设为副表。</p>' +
       '<h3>快捷操作</h3><p>Ctrl + Enter 运行，Ctrl + Space 补全，拖动面板间的横线调整高度。复制的代码粘贴后暂停自动运行。</p>' +
