@@ -1,4 +1,4 @@
-"""Exercise generated NumPy code in the real PandaLab execution environment."""
+"""Exercise generated NumPy code in the real DataLab execution environment."""
 import json
 from pathlib import Path
 import re

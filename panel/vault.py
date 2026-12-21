@@ -69,6 +69,7 @@ class Vault:
             self._key = key_file.read_bytes()
             if len(self._key) != 32:
                 raise ValueError(_KEY_ERROR)
+            # This v1 format identifier must remain stable across app renames.
             check = hmac.digest(self._key, b"PandaLab.vault.v1", "sha256")
             if proof is None:
                 db.execute("INSERT INTO settings VALUES (?)", (check,))

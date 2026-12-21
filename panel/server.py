@@ -1,4 +1,4 @@
-"""PandaLab local launcher. In-memory calculation with a persistent local file list."""
+"""DataLab local launcher. In-memory calculation with a persistent local file list."""
 from __future__ import annotations
 
 import copy
@@ -150,7 +150,7 @@ def create_app(kernel, token):
         if request.method == "POST":
             if (request.headers.get("Origin") != request.host_url.rstrip("/")
                 or not secrets.compare_digest(request.headers.get("X-PandaLab", "").encode(), token.encode())):
-                return {"error": "连接凭据已失效，请重新启动 PandaLab。"}, 403
+                return {"error": "连接凭据已失效，请重新启动 DataLab。"}, 403
             app.last_seen = time.monotonic()
 
     @app.after_request
@@ -240,4 +240,4 @@ if __name__ == "__main__":
         if sys.stderr:
             raise
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, traceback.format_exc(), "PandaLab 启动失败", 16)
+        ctypes.windll.user32.MessageBoxW(0, traceback.format_exc(), "DataLab 启动失败", 16)

@@ -25,6 +25,7 @@ async function api(op, data = {}) {
   const form = data instanceof FormData;
   const res = await fetch('/api/' + op, {
     method: 'POST',
+    // Existing local servers can still serve this updated UI on refresh.
     headers: { 'X-PandaLab': auth, ...(form ? {} : { 'Content-Type': 'application/json' }) },
     body: form ? data : JSON.stringify(data),
   });
@@ -1248,7 +1249,7 @@ $('#detail').onclick = () => {
 };
 $('#help').onclick = () =>
   modal(
-    '使用 PandaLab',
+    '使用 DataLab',
     '<h3>1　选择数据</h3><p>从示例开始，或点「导入数据」选择本地文件。主表叫 df，关联时可另加一张副表 df2。顶部文件名可打开数据菜单。</p>' +
       '<h3>2　选择 API 包，实时预览</h3><p>从左侧选择 pandas、NumPy、SciPy 或机器学习（scikit-learn），按 / 搜索。切换包只改变按钮和目录，点击操作后才替换代码。可用参数栏或直接改 Python。已预置 df、df2、pd、np、sp（SciPy）、sklearn 和 plt，输出取最后的表达式、result 或修改后的 df。</p>' +
       '<p>训练模型时，选择目标列、特征列和测试比例。回归和分类的验证指标见「输出」。大数据训练前可先关掉实时运行，改完参数后手动运行。</p>' +
@@ -1259,7 +1260,7 @@ $('#help').onclick = () =>
   );
 async function boot() {
   try {
-    if (!auth) throw new Error('请双击「启动 PandaLab.cmd」打开带凭据的本地窗口。');
+    if (!auth) throw new Error('请双击「启动 DataLab.cmd」打开带凭据的本地窗口。');
     const data = await api('init');
     $('#boot').hidden = true;
     initDataset(data);

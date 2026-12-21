@@ -20,7 +20,7 @@ def app(tmp_path_factory):
     server = subprocess.Popen(
         [sys.executable, "-B", "panel/server.py", "--no-window"],
         cwd=ROOT, stdout=subprocess.PIPE,
-        env={**os.environ, "PANDALAB_DATA_DIR": str(tmp_path_factory.mktemp("files"))},
+        env={**os.environ, "DATALAB_DATA_DIR": str(tmp_path_factory.mktemp("files"))},
     )
     try:
         url = server.stdout.readline().decode().strip()
@@ -76,6 +76,24 @@ def test_server_rejects_unauthorized_requests(app):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(req)
         assert e.value.code == 403
+
+
+def test_datalab_identity(page):
+    assert page.title() == "DataLab · 数据分析工作台"
+    assert page.locator(".brand").inner_text() == "DataLab"
+    assert "DataLab" in page.locator("#boot b").text_content()
+    for selector in (".brand img", "#boot img"):
+        logo = page.locator(selector)
+        assert logo.get_attribute("src") == "/static/datalab.svg"
+        assert logo.evaluate("img => img.complete && img.naturalWidth > 0")
+    icons = page.locator("link[rel=icon]").evaluate_all("links => links.map(link => link.href)")
+    assert {url.rsplit("/", 1)[-1] for url in icons} == {"datalab.svg", "datalab.ico"}
+    for url in icons:
+        response = page.request.get(url)
+        assert response.ok and response.headers["content-type"].startswith("image/")
+    page.locator("#help").click()
+    assert page.locator("#dialoghead h2").inner_text() == "使用 DataLab"
+    page.locator("#close").click()
 
 
 def test_controls_graph_table_and_history(page):

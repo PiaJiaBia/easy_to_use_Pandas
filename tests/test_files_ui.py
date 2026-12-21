@@ -24,7 +24,7 @@ def workspace(browser, directory):
     # temporary data directory survives the restart.
     server = subprocess.Popen(
         [sys.executable, "-B", "panel/server.py", "--no-window"],
-        env={**os.environ, "PANDALAB_DATA_DIR": str(directory)},
+        env={**os.environ, "DATALAB_DATA_DIR": str(directory)},
         cwd=ROOT,
         stdout=subprocess.PIPE,
     )

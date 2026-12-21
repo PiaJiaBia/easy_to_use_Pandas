@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PandaLab · pandas 数据工作台</title>
-    <link rel="icon" href="/static/panda.svg" />
+    <title>DataLab · 数据分析工作台</title>
+    <link rel="icon" type="image/x-icon" href="/static/datalab.ico" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/static/datalab.svg" />
     <link rel="stylesheet" href="/static/vendor/codemirror.css" />
     <link rel="stylesheet" href="/static/vendor/show-hint.css" />
     <link rel="stylesheet" href="/static/style.css" />
@@ -24,7 +25,7 @@
   </head>
   <body>
     <header>
-      <div class="brand"><img src="/static/panda.svg" alt="" />PandaLab</div>
+      <div class="brand"><img src="/static/datalab.svg" alt="" />DataLab</div>
       <div class="divider"></div>
       <div class="popover">
         <button id="dataset" class="plain" title="管理数据源">
@@ -221,7 +222,7 @@
     </dialog>
     <div role="status" id="toast" hidden></div>
     <div id="boot">
-      <img src="/static/panda.svg" alt="" /><b>正在启动 PandaLab</b><span>加载本地 pandas 内核…</span>
+      <img src="/static/datalab.svg" alt="" /><b>正在启动 DataLab</b><span>加载本地 Python 环境…</span>
     </div>
     <input
       id="file"

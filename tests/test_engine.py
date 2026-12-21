@@ -1,4 +1,4 @@
-"""PandaLab 内核回归测试。安装应用依赖及 pytest 后执行 python -m pytest tests/test_engine.py。
+"""DataLab 内核回归测试。安装应用依赖及 pytest 后执行 python -m pytest tests/test_engine.py。
 
 所有表格、图片和导出结果都在内存中生成，不读取用户文件。
 """

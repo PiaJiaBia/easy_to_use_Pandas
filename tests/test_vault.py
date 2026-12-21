@@ -10,7 +10,38 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "panel"))
 import vault
+from files import FileManager, data_directory
 from vault import Vault
+
+
+@pytest.mark.parametrize("root", ["LOCALAPPDATA", "XDG_DATA_HOME"])
+def test_data_directory_preserves_existing_library(tmp_path, monkeypatch, root):
+    for name in ("DATALAB_DATA_DIR", "PANDALAB_DATA_DIR", "LOCALAPPDATA", "XDG_DATA_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(root, str(tmp_path))
+    current = tmp_path / "DataLab" / "data"
+    legacy = tmp_path / "PandaLab" / "data"
+    assert data_directory() == current
+    assert not current.exists()
+
+    original = Vault(legacy).save(pd.DataFrame({"x": [1]}), "旧版数据")
+    assert data_directory() == legacy
+    assert FileManager(data_directory()).entries() == [original]
+    assert not current.exists()
+
+    new = Vault(current).save(pd.DataFrame({"x": [2]}), "新版数据")
+    assert data_directory() == current
+    assert FileManager(data_directory()).entries() == [new]
+    assert Vault(legacy).list() == [original]
+
+
+def test_data_directory_override_precedence(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("DATALAB_DATA_DIR", raising=False)
+    monkeypatch.setenv("PANDALAB_DATA_DIR", str(tmp_path / "old"))
+    assert data_directory() == (tmp_path / "old").resolve()
+    monkeypatch.setenv("DATALAB_DATA_DIR", str(tmp_path / "new"))
+    assert data_directory() == (tmp_path / "new").resolve()
 
 
 def test_original_and_saved_versions_are_independent(tmp_path):

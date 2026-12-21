@@ -6,11 +6,17 @@ from vault import Vault
 
 
 def data_directory():
-    override = os.environ.get("PANDALAB_DATA_DIR")
+    override = os.environ.get("DATALAB_DATA_DIR") or os.environ.get("PANDALAB_DATA_DIR")
     if override:
         return Path(override).expanduser().resolve()
     root = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME")
-    return (Path(root) if root else Path.home() / ".local" / "share") / "PandaLab" / "data"
+    base = Path(root) if root else Path.home() / ".local" / "share"
+    current = base / "DataLab" / "data"
+    legacy = base / "PandaLab" / "data"
+    # Reuse the original database and key in place, even with older windows open.
+    if not (current / "vault.sqlite3").is_file() and (legacy / "vault.sqlite3").is_file():
+        return legacy
+    return current
 
 
 class FileManager:

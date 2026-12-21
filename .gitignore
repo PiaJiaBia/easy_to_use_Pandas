@@ -17,4 +17,5 @@ vault.key
 vault.sqlite3*
 Thumbs.db
 .DS_Store
+/DataLab.lnk
 

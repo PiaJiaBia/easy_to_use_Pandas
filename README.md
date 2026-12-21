@@ -1,12 +1,12 @@
-# PandaLab · easy_to_use_Pandas
+# <img src="panel/static/datalab.svg" width="32" height="32" alt=""> DataLab · 数据分析工作台
 
 在同一张数据表上使用 pandas、NumPy、SciPy 和 scikit-learn。左侧选择包和操作，右侧会生成可编辑的 Python 代码。开启「实时运行」后，改动参数即可更新图表和数据表。
 
-![PandaLab 分组求和示例](docs/workspace.png)
+![DataLab 分组求和示例](docs/workspace.png)
 
 ## 启动
 
-在已安装依赖的 Windows 电脑上，双击 **启动 PandaLab.cmd**。应用优先打开独立的 Edge 窗口。没有 Edge 时使用默认浏览器。请保留同一目录下的 `panel` 文件夹。
+在已安装依赖的 Windows 电脑上，双击 **启动 DataLab.cmd**。应用优先打开独立的 Edge 窗口。没有 Edge 时使用默认浏览器。请保留同一目录下的 `panel` 文件夹。为启动脚本创建 Windows 快捷方式时，可选择 [DataLab 图标](panel/static/datalab.ico)。
 
 新电脑建议使用 Python 3.12 至 3.14。进入仓库根目录后，在 Windows PowerShell 中执行以下命令安装依赖。
 
@@ -99,7 +99,8 @@ result = (
 ## 本地运行与信任边界
 
 - 服务只监听本机回环地址，使用随机端口和会话凭据。请不要分享终端打印的带凭据启动地址。关闭页面约五分钟后服务自动退出。导入的原始数据和手动保存的表格会保留，未保存的处理结果只存在于内存。
-- 文件管理器在 Windows 默认使用 `%LOCALAPPDATA%\PandaLab\data`，其他系统使用 `$XDG_DATA_HOME/PandaLab/data` 或 `~/.local/share/PandaLab/data`。可用环境变量 `PANDALAB_DATA_DIR` 指向自己的可信本地目录。文件库不上传至 GitHub。
+- 新安装的 DataLab 在 Windows 默认使用 `%LOCALAPPDATA%\DataLab\data`，其他系统使用 `$XDG_DATA_HOME/DataLab/data` 或 `~/.local/share/DataLab/data`。文件库不上传至 GitHub。
+- 从 PandaLab 升级时，若新位置还没有数据库，应用会继续使用原来的 `PandaLab/data` 文件库，无需移动数据或密钥。可用环境变量 `DATALAB_DATA_DIR` 指向自己的可信本地目录。旧变量 `PANDALAB_DATA_DIR` 仍可使用，同时设置时新变量优先。
 - 本地副本使用 SQLite 与压缩的 pandas 对象存储，附完整性校验，**未加密**。备份时请关闭应用并一并保留 `vault.sqlite3` 和 `vault.key`。请勿使用他人提供的数据库或密钥。长期跨环境交换数据可另行导出 Parquet、CSV 等通用格式。
 - 编辑器和表达式参数使用当前用户的 Python 权限，能访问本地文件和网络。请只运行可信代码，只读取可信文件。粘贴代码会暂停自动执行。带外部操作的 API 模板默认手动执行。
 - 点击「停止」可终止计算并在下次运行时恢复上次应用的工作数据。撤销或停止不能回滚自行执行的文件写入、数据库操作或外部请求。路径相对于本项目根目录解析。
