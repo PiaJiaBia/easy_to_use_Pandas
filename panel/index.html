@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PandaLab · pandas 数据工作台</title>
+    <link rel="icon" href="/static/panda.svg" />
+    <link rel="stylesheet" href="/static/vendor/codemirror.css" />
+    <link rel="stylesheet" href="/static/vendor/show-hint.css" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/vendor/lucide.min.js"></script>
+    <script defer src="/static/vendor/codemirror.js"></script>
+    <script defer src="/static/vendor/python.js"></script>
+    <script defer src="/static/vendor/matchbrackets.js"></script>
+    <script defer src="/static/vendor/closebrackets.js"></script>
+    <script defer src="/static/vendor/show-hint.js"></script>
+    <script defer src="/static/vendor/placeholder.js"></script>
+    <script defer src="/static/vendor/echarts.min.js"></script>
+    <script defer src="/static/chart.js"></script>
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/static/panda.svg" alt="" />PandaLab</div>
+      <div class="divider"></div>
+      <div class="popover">
+        <button id="dataset" class="plain" title="管理数据源">
+          <i data-lucide="database"></i><strong id="filename">正在加载数据</strong><span id="shape"></span
+          ><i data-lucide="chevron-down"></i>
+        </button>
+        <div class="menu" id="sources" hidden></div>
+      </div>
+      <button id="import" class="border"><i data-lucide="upload"></i><span>导入数据</span></button>
+      <div class="space"></div>
+      <button id="history" class="plain" title="本次会话的运行记录">
+        <i data-lucide="history"></i><span>运行记录</span>
+      </button>
+      <button id="help" class="icon" title="使用指南" aria-label="使用指南">
+        <i data-lucide="circle-help"></i>
+      </button>
+      <div class="divider"></div>
+      <div class="popover">
+        <button id="export" class="primary">
+          <i data-lucide="download"></i>导出结果<i data-lucide="chevron-down"></i>
+        </button>
+        <div class="menu right" id="formats" hidden></div>
+      </div>
+    </header>
+    <div class="stage">
+      <aside>
+        <div class="panel-heading">
+          <h2>操作面板</h2>
+          <div class="space"></div>
+          <button class="icon" title="收起侧栏" id="collapse">
+            <i data-lucide="panel-left-close"></i>
+          </button>
+        </div>
+        <div class="search">
+          <i data-lucide="search"></i
+          ><input
+            type="search"
+            placeholder="搜索操作或函数名"
+            aria-label="搜索操作或函数名"
+            id="search"
+            autocomplete="off"
+          /><kbd>/</kbd>
+        </div>
+        <nav class="switcher">
+          <button class="active" id="common">常用操作</button><button id="all">全部 API</button>
+        </nav>
+        <div class="families" hidden><select id="family" aria-label="按功能筛选 API"></select></div>
+        <div id="list"></div>
+        <footer>
+          <span class="dot"></span><span id="engine">正在连接本地内核</span><span class="space"></span
+          ><span id="count"></span>
+        </footer>
+      </aside>
+      <main>
+        <div class="headline">
+          <button id="expand" title="展开侧栏" class="icon"><i data-lucide="panel-left-open"></i></button>
+          <h1 id="operation">数据工作台</h1>
+          <code class="tag" id="apiname"></code>
+          <button class="icon" id="detail" aria-label="操作说明" title="查看操作说明及参数">
+            <i data-lucide="info"></i>
+          </button>
+          <div class="space"></div>
+          <button id="undo" class="plain" disabled><i data-lucide="undo-2"></i>撤销</button>
+          <button id="reset" class="plain" disabled><i data-lucide="rotate-ccw"></i>还原数据</button>
+          <button id="apply" class="border" disabled title="用当前结果替换工作数据，继续下一项操作">
+            <i data-lucide="check-check"></i>应用结果
+          </button>
+        </div>
+        <section id="codecard">
+          <div class="cardhead">
+            <i class="accent" data-lucide="code-xml"></i>
+            <h2>Python 代码</h2>
+            <button id="copy" class="icon" title="复制代码" aria-label="复制代码">
+              <i data-lucide="copy"></i>
+            </button>
+            <button id="restore" class="icon" title="恢复默认代码和参数" aria-label="恢复默认代码和参数">
+              <i data-lucide="rotate-ccw"></i>
+            </button>
+            <div class="space"></div>
+            <label class="toggle" title="修改代码或参数后自动运行"
+              ><input type="checkbox" id="live" checked /><span></span>实时运行</label
+            >
+            <button id="run" class="primary" title="运行代码 (Ctrl + Enter)">
+              <i data-lucide="play"></i>运行<kbd>Ctrl ↵</kbd>
+            </button>
+          </div>
+          <div class="code-area"><textarea id="code"></textarea></div>
+          <div id="params"></div>
+        </section>
+        <div
+          id="splitter"
+          role="separator"
+          aria-label="拖动调整代码区高度"
+          title="拖动调整代码区高度"
+        ></div>
+        <section id="results">
+          <div class="cardhead">
+            <nav id="tabs">
+              <button data-tab="chart" class="active">
+                <i data-lucide="chart-no-axes-combined"></i>可视化
+              </button>
+              <button data-tab="table"><i data-lucide="table-2"></i>数据表</button>
+              <button data-tab="text">
+                <i data-lucide="square-terminal"></i>输出<span id="hasLog" hidden></span>
+              </button>
+            </nav>
+            <div class="space"></div>
+            <span id="status"></span>
+            <div class="divider"></div>
+            <button id="focus" class="icon" title="放大结果区" aria-label="放大结果区">
+              <i data-lucide="maximize-2"></i>
+            </button>
+          </div>
+          <div class="view" id="chart">
+            <div id="toolbar">
+              <div class="popover">
+                <button class="border" id="type"></button>
+                <div class="menu" id="types" hidden></div>
+              </div>
+              <div class="divider"></div>
+              <label id="xlabel">X 轴<select id="x"></select></label>
+              <label id="ylabel">Y 轴<select id="y"></select></label>
+              <div class="space"></div>
+              <span id="sample"></span>
+              <button id="chartconfig" class="icon" title="图表设置" aria-label="图表设置">
+                <i data-lucide="sliders-horizontal"></i>
+              </button>
+              <button id="savechart" class="icon" title="保存为 PNG 图片" aria-label="保存为 PNG 图片">
+                <i data-lucide="download"></i>
+              </button>
+            </div>
+            <div id="plot"></div>
+            <div id="images" hidden></div>
+          </div>
+          <div class="view" id="table" hidden>
+            <div class="grid"></div>
+            <div class="pager"></div>
+          </div>
+          <div class="view" id="text" hidden></div>
+          <div id="notice" hidden></div>
+        </section>
+      </main>
+    </div>
+    <dialog id="dialog">
+      <div id="dialoghead">
+        <h2></h2>
+        <div class="space"></div>
+        <button class="icon" id="close" aria-label="关闭"><i data-lucide="x"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+    <div id="boot">
+      <img src="/static/panda.svg" alt="" /><b>正在启动 PandaLab</b><span>加载本地 pandas 内核…</span>
+    </div>
+    <input
+      id="file"
+      type="file"
+      accept=".csv,.txt,.tsv,.xlsx,.xlsm,.json,.jsonl,.ndjson,.parquet,.pq,.feather,.orc"
+      hidden
+    />
+  </body>
+</html>
